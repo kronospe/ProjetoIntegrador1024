@@ -22,6 +22,8 @@ IconData iconeDoItem(String chave) {
       return Icons.visibility;
     case 'fa-backpack':
       return Icons.backpack;
+    case 'fa-box-open':
+      return Icons.category;
     default:
       return Icons.inventory_2;
   }

@@ -49,9 +49,19 @@ class AuthNotifier extends AsyncNotifier<Usuario?> {
     required String email,
     required String senha,
     required String confirmar,
+    required String telefone,
+    required int matricula,
+    required String curso,
   }) async {
     final r = await ref.read(apiProvider).cadastro(
-        nome: nome.trim(), email: email.trim(), senha: senha, confirmar: confirmar);
+          nome: nome.trim(),
+          email: email.trim(),
+          senha: senha,
+          confirmar: confirmar,
+          telefone: telefone.trim(),
+          matricula: matricula,
+          curso: curso,
+        );
     await ref.read(tokenStorageProvider).salvar(access: r.access, refresh: r.refresh);
     state = AsyncData(r.usuario);
   }

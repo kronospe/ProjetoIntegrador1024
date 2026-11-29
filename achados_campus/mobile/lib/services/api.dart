@@ -46,6 +46,9 @@ class Api {
     required String email,
     required String senha,
     required String confirmar,
+    required String telefone,
+    required int matricula,
+    required String curso,
   }) =>
       _run(() async {
         final r = await _dio.post('/auth/cadastro/', data: {
@@ -53,6 +56,9 @@ class Api {
           'email': email,
           'senha': senha,
           'confirmar_senha': confirmar,
+          'telefone': telefone,
+          'matricula': matricula,
+          'curso': curso,
         });
         return _auth(r.data as Map<String, dynamic>);
       });

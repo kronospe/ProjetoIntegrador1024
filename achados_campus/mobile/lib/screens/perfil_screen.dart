@@ -61,7 +61,8 @@ class _PerfilConteudoState extends ConsumerState<_PerfilConteudo> {
   String? _curso;
   late String _avatar;
 
-  
+  /// Abre em modo de visualização. Se o perfil ainda está incompleto
+  /// (conta recém-criada), abre direto em edição para a pessoa preencher.
   late bool _editando;
   bool _escolhendoAvatar = false;
   bool _salvando = false;
@@ -81,7 +82,7 @@ class _PerfilConteudoState extends ConsumerState<_PerfilConteudo> {
     _editando = !u.perfilCompleto;
   }
 
-  
+  /// Copia os dados do usuário para os campos do formulário.
   void _preencher(Usuario u) {
     _nome.text = u.nome;
     _email.text = u.email;
@@ -179,7 +180,7 @@ class _PerfilConteudoState extends ConsumerState<_PerfilConteudo> {
     );
   }
 
-  
+  // ---------------------------------------------------------------- leitura
   Widget _visualizacao() {
     final u = widget.usuario;
     return ListView(

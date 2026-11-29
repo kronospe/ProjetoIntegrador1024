@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/telefone.dart';
 import '../core/theme.dart';
 import '../services/api_exception.dart';
 import '../state/providers.dart';
@@ -17,8 +19,11 @@ class CadastroScreen extends ConsumerStatefulWidget {
 class _CadastroScreenState extends ConsumerState<CadastroScreen> {
   final _nome = TextEditingController();
   final _email = TextEditingController();
+  final _telefone = TextEditingController();
+  final _matricula = TextEditingController();
   final _senha = TextEditingController();
   final _confirmar = TextEditingController();
+  String? _curso;
   bool _enviando = false;
   String? _erroGeral;
   Map<String, String> _erros = {};
@@ -27,6 +32,8 @@ class _CadastroScreenState extends ConsumerState<CadastroScreen> {
   void dispose() {
     _nome.dispose();
     _email.dispose();
+    _telefone.dispose();
+    _matricula.dispose();
     _senha.dispose();
     _confirmar.dispose();
     super.dispose();
@@ -37,6 +44,15 @@ class _CadastroScreenState extends ConsumerState<CadastroScreen> {
     final erros = <String, String>{};
     if (_nome.text.trim().isEmpty) erros['nome'] = 'Informe seu nome.';
     if (!_email.text.contains('@')) erros['email'] = 'E-mail inválido.';
+    final tel = soDigitos(_telefone.text);
+    if (tel.isEmpty) {
+      erros['telefone'] = 'Telefone obrigatório.';
+    } else if (tel.length < 10) {
+      erros['telefone'] = 'Telefone incompleto. Use DDD + número.';
+    }
+    final mat = int.tryParse(_matricula.text.trim());
+    if (mat == null) erros['matricula'] = 'Informe a matrícula (somente números).';
+    if (_curso == null) erros['curso'] = 'Selecione seu curso.';
     if (_senha.text.length < 8) erros['senha'] = 'Mínimo de 8 caracteres.';
     if (_senha.text != _confirmar.text) erros['confirmar_senha'] = 'As senhas não coincidem.';
     if (erros.isNotEmpty) {
@@ -58,10 +74,13 @@ class _CadastroScreenState extends ConsumerState<CadastroScreen> {
             email: _email.text,
             senha: _senha.text,
             confirmar: _confirmar.text,
+            telefone: _telefone.text,
+            matricula: mat!,
+            curso: _curso!,
           );
       if (mounted) {
         context.go('/itens'); // página principal
-        mostrarSnack(context, 'Conta criada! Complete seu perfil na aba Perfil.');
+        mostrarSnack(context, 'Conta criada com sucesso!');
       }
     } on ApiException catch (e) {
       if (mounted) {
@@ -77,6 +96,9 @@ class _CadastroScreenState extends ConsumerState<CadastroScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final opcoesAsync = ref.watch(opcoesProvider);
+    final cursos = opcoesAsync.valueOrNull?.cursos ?? const <String>[];
+
     return Scaffold(
       appBar: AppBar(title: const Text('Criar conta')),
       body: SafeArea(
@@ -97,6 +119,40 @@ class _CadastroScreenState extends ConsumerState<CadastroScreen> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: campoDeco('E-mail', erro: _erros['email']),
                 ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _telefone,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [TelefoneFormatter()],
+                  maxLength: 15,
+                  decoration:
+                      campoDeco('Telefone', erro: _erros['telefone'], dica: '(81) 99999-9999'),
+                ),
+                const SizedBox(height: 4),
+                TextField(
+                  controller: _matricula,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: campoDeco('Matrícula', erro: _erros['matricula']),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _curso,
+                  decoration: campoDeco('Curso', erro: _erros['curso']),
+                  items: cursos
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: (v) => setState(() => _curso = v),
+                ),
+                if (opcoesAsync.hasError)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => ref.invalidate(opcoesProvider),
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Não foi possível carregar os cursos. Tentar de novo'),
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _senha,
