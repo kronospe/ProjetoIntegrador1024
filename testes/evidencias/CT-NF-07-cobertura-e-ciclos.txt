@@ -1,0 +1,41 @@
+EVIDÊNCIA — CT-NF-07: manutenibilidade (dependências cíclicas e cobertura das regras de negócio)
+Data da execução: 30/11/2026
+Ambiente: Python 3.12.3, Django 6.0.4, SQLite, Linux (ambiente de desenvolvimento do assistente; reexecutar na máquina do grupo para registrar a própria evidência)
+Código: branch master, commit 2de235e
+------------------------------------------------------------------------------
+
+## 1) Dependências cíclicas
+Comando: python scripts/verificar_ciclos.py
+17 módulos analisados, 26 dependências.
+  entidades.admin -> entidades.models
+  entidades.api.serializers -> entidades, entidades.imagens, entidades.models, entidades.services
+  entidades.api.urls -> entidades.api, entidades.api.views
+  entidades.api.views -> entidades, entidades.api.serializers, entidades.chatbot, entidades.models, entidades.services
+  entidades.apps -> entidades, entidades.signals
+  entidades.context_processor -> entidades.models
+  entidades.forms -> entidades.imagens, entidades.models
+  entidades.services -> entidades.models
+  entidades.signals -> entidades.models
+  entidades.urls -> entidades, entidades.views
+  entidades.views -> entidades, entidades.chatbot, entidades.forms, entidades.models, entidades.services
+
+Nenhuma dependência cíclica encontrada.
+
+## 2) Cobertura (suíte completa: entidades.tests + entidades.tests_casos)
+Comandos: coverage run --source=entidades manage.py test  |  coverage report -m
+Módulos de regra de negócio: services, models, signals, imagens, chatbot, api/serializers, api/views
+Ran 66 tests in 78.866s
+OK (expected failures=8)
+Name                           Stmts   Miss  Cover   Missing
+------------------------------------------------------------
+entidades/api/serializers.py     147     12    92%   39-40, 55, 71, 123-127, 227, 235-237
+entidades/api/views.py           114      2    98%   71, 75
+entidades/chatbot.py              18      0   100%
+entidades/imagens.py              27      3    89%   17, 21-22
+entidades/models.py               57      1    98%   26
+entidades/services.py            121     11    91%   52, 62-63, 72, 82, 87-88, 92, 139, 150, 175
+entidades/signals.py              14      1    93%   19
+------------------------------------------------------------
+TOTAL                            498     30    94%
+
+Meta: cobertura >= 70% nas regras de negócio e nenhuma dependência cíclica.

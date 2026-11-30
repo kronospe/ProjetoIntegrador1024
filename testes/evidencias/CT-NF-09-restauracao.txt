@@ -1,0 +1,37 @@
+EVIDÊNCIA — CT-NF-09: backup e restauração do banco
+Data da execução: 30/11/2026
+Ambiente: Python 3.12.3, Django 6.0.4, SQLite, Linux (ambiente de desenvolvimento do assistente; reexecutar na máquina do grupo para registrar a própria evidência)
+Código: branch master, commit 2de235e
+Comando: python scripts/testar_restauracao.py
+Procedimento: dumpdata (backup lógico) -> banco limpo (migrate) -> loaddata -> comparação dos dados.
+Limitação: o backup diário automatizado (RNF-08) NÃO está implementado; só a restauração a partir de um backup foi validada.
+------------------------------------------------------------------------------
+1) Banco de origem: migrate + dados de exemplo
+{
+  "alunos": 2,
+  "itens": 50,
+  "itens_entregues": 1,
+  "login_funciona_apos_restaurar": true,
+  "reivindicacoes": 2,
+  "sha256_dos_dados": "ca0216020e8075ce",
+  "usuarios": 2
+}
+
+2) Backup lógico (dumpdata)
+   backup.json: 18826 bytes
+
+3) Restauração em banco limpo (migrate + loaddata)
+   Installed 56 object(s) from 1 fixture(s)
+{
+  "alunos": 2,
+  "itens": 50,
+  "itens_entregues": 1,
+  "login_funciona_apos_restaurar": true,
+  "reivindicacoes": 2,
+  "sha256_dos_dados": "ca0216020e8075ce",
+  "usuarios": 2
+}
+
+4) Comparação
+   IGUAIS: dados íntegros após a restauração.
+exit=0

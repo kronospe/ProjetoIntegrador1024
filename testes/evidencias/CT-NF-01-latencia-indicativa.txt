@@ -1,0 +1,8 @@
+EVIDÊNCIA — CT-NF-01 (INDICATIVA): latência da listagem com 5.000 objetos
+Data da execução: 30/11/2026
+Ambiente: Python 3.12.3, Django 6.0.4, SQLite, Linux (ambiente de desenvolvimento do assistente; reexecutar na máquina do grupo para registrar a própria evidência)
+Código: branch master, commit 2de235e
+Medição local, em processo (cliente de teste do Django), sem rede e sem k6.
+NÃO substitui o teste de carga do CT-NF-01 (k6, 4G, p95 <= 2 s), que continua pendente.
+------------------------------------------------------------------------------
+[CT-NF-01 indicativo] 100 requisições, 5.000 objetos: mediana=10.0 ms  p95=15.0 ms  máx=18.7 ms
