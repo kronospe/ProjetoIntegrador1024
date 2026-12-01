@@ -1,22 +1,22 @@
 # CampusAchados
 
-Sistema de **achados e perdidos para campus universitário**. Alunos cadastram itens perdidos ou encontrados, buscam por nome, local e situação, e **reivindicam** a devolução de um item enviando uma prova de que ele é seu. Quem cadastrou o item analisa a prova e aprova ou recusa.
-
-O projeto tem duas partes que compartilham as mesmas regras de negócio:
-
-| Parte | Tecnologia | Pasta |
-|---|---|---|
-| **API REST** e **site web** | Django 6, Django REST Framework, JWT | `achados_campus/backend` |
-| **Aplicativo móvel** | Flutter (Dart) | `achados_campus/mobile` |
+Sistema de **achados e perdidos para campus universitário**. Alunos cadastram itens perdidos ou encontrados, buscam por nome, local e situação, e **reivindicam** a devolução de um item enviando uma prova de que ele é seu. Quem cadastrou o item analisa a prova e aprova ou recusa; só depois da aprovação o contato é liberado.
 
 > **Projeto Integrador** — Turma **ADSM04A**
 > Integrantes: Arthur Henrique Souza Barros e Guilherme Pereira dos Santos.
-> Disciplinas integradas: Programação para Dispositivos Móveis, Redes de Computadores (Cloud Computing) e Engenharia e Qualidade de Software.
+> Disciplinas integradas: Programação para Dispositivos Móveis · Redes de Computadores (Cloud Computing) · Engenharia e Qualidade de Software.
+
+O repositório tem duas branches:
+
+| Branch | Conteúdo | Link |
+|---|---|---|
+| [`master`](https://github.com/kronospe/ProjetoIntegrador1024/tree/master) | **Código**: API REST e site (Django) e aplicativo (Flutter) | `achados_campus/backend` e `achados_campus/mobile` |
+| [`main`](https://github.com/kronospe/ProjetoIntegrador1024/tree/main) | **Documentação** de Engenharia e Qualidade de Software e evidências de teste | `docs/` e `teste/` |
 
 ---
 
 ## Sumário
-1. [Funcionalidades](#funcionalidades)
+1. [Visão geral e funcionalidades](#visão-geral-e-funcionalidades)
 2. [Arquitetura](#arquitetura)
 3. [Estrutura do repositório](#estrutura-do-repositório)
 4. [Pré-requisitos](#pré-requisitos)
@@ -25,14 +25,21 @@ O projeto tem duas partes que compartilham as mesmas regras de negócio:
 7. [Variáveis de ambiente](#variáveis-de-ambiente)
 8. [API](#api)
 9. [Regras de negócio](#regras-de-negócio)
-10. [Testes](#testes)
-11. [Protocolos de rede utilizados](#protocolos-de-rede-utilizados)
-12. [Solução de problemas](#solução-de-problemas)
-13. [Limitações conhecidas](#limitações-conhecidas)
+10. [Documentação de engenharia](#documentação-de-engenharia)
+11. [Qualidade e testes](#qualidade-e-testes)
+12. [Documentação × implementação](#documentação--implementação)
+13. [Protocolos de rede utilizados](#protocolos-de-rede-utilizados)
+14. [Solução de problemas](#solução-de-problemas)
+15. [Limitações conhecidas](#limitações-conhecidas)
+16. [Segurança](#segurança)
+17. [Convenções](#convenções)
+18. [Pendências](#pendências)
 
 ---
 
-## Funcionalidades
+## Visão geral e funcionalidades
+
+Quem perde algo no campus recorre a grupos de mensagem, e quem acha um objeto não sabe como localizar o dono. O sistema centraliza o registro e a devolução. Há um único tipo de usuário, que alterna entre dois papéis: **quem perdeu** e **quem encontrou**.
 
 **Aplicativo (Flutter)**
 - Cadastro e login com e-mail e senha (cadastro com nome, telefone, matrícula e curso).
@@ -58,9 +65,11 @@ O projeto tem duas partes que compartilham as mesmas regras de negócio:
                                          └──────────────►  Fotos na pasta backend/media/
 ```
 
+- **Estilo:** cliente-servidor com **monólito modular** em camadas, exposto por **API REST** (JSON). Módulos: Autenticação, Objetos, Busca, Devoluções e Notificações (este último não implementado).
 - O app e o site usam as mesmas regras, concentradas em `entidades/services.py`.
 - A autenticação do app usa **JWT** (token de acesso de 1 hora, renovado automaticamente com o token de refresh de 30 dias).
 - As fotos são validadas, giradas conforme o EXIF, limitadas a 1280 px e convertidas para JPEG no servidor.
+- As decisões arquiteturais estão registradas em [ADR-0001](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/adr/0001-estilo-arquitetural-monolito-modular.md) (monólito modular) e [ADR-0002](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/adr/0002-banco-de-dados-relacional-postgresql.md) (banco relacional PostgreSQL).
 
 **Principais bibliotecas**
 
@@ -70,6 +79,8 @@ O projeto tem duas partes que compartilham as mesmas regras de negócio:
 | App | flutter_riverpod, go_router, dio, flutter_secure_storage, image_picker, url_launcher, material_ui |
 
 ## Estrutura do repositório
+
+**Branch `master` (código)**
 
 ```
 achados_campus/
@@ -83,7 +94,11 @@ achados_campus/
 │   │   ├── services.py         # regras de negócio compartilhadas (site + API)
 │   │   ├── imagens.py          # tratamento das fotos
 │   │   ├── chatbot.py          # base de conhecimento do assistente
-│   │   └── tests.py            # 36 testes
+│   │   ├── tests.py            # 36 testes de unidade e integração
+│   │   └── tests_casos.py      # 31 testes que executam os casos de teste documentados
+│   ├── scripts/
+│   │   ├── verificar_ciclos.py     # CT-NF-07: dependências cíclicas
+│   │   └── testar_restauracao.py   # CT-NF-09: backup e restauração
 │   ├── manage.py
 │   ├── requirements.txt
 │   └── .env.example
@@ -98,6 +113,29 @@ achados_campus/
     │   └── widgets/            # componentes compartilhados
     ├── test/
     └── pubspec.yaml
+```
+
+**Branch `main` (documentação)**
+
+```
+.
+├── README.md
+├── docs/
+│   ├── requisitos-funcionais.md             # RF-01 a RF-10, com critérios de aceite
+│   ├── requisitos-nao-funcionais.md         # RNF-01 a RNF-08 (ISO/IEC 25010)
+│   ├── historias-de-usuario.md              # US-01 a US-08
+│   ├── regras-negocio-dominio-restricoes.md # RN, RD e RS
+│   ├── arquitetura.md                       # atributos críticos, diagramas C4, estilo
+│   ├── plano-de-testes.md
+│   ├── casos-de-teste.md                    # CT-01 a CT-25 e CT-NF-01 a CT-NF-09, com resultados
+│   ├── metricas.md
+│   ├── rastreabilidade.md                   # RF → US → UC → API → código → teste
+│   ├── adr/                                 # decisões arquiteturais e DER
+│   └── modelos/                             # casos de uso, domínio, sequência, estados (+ img/)
+└── teste/
+    ├── 2026-11-29 12-31-36.mp4              # gravação de tela do app em uso
+    ├── [29Nov2026 123025] POST apiauthcada.txt   # log da sessão real
+    └── evidencias/                          # saídas das execuções dos testes (30/11/2026)
 ```
 
 ## Pré-requisitos
@@ -189,7 +227,6 @@ Arquivo `backend/.env`. **Nunca** versione o `.env`.
 | `CORS_ALLOWED_ORIGINS` | Origens liberadas para o app na web, se `DEBUG=False` |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | PostgreSQL local (opcional). Vazias = SQLite |
 
-
 ## API
 
 Base: `/api/`. Autenticação: cabeçalho `Authorization: Bearer <access>`.
@@ -212,26 +249,166 @@ Base: `/api/`. Autenticação: cabeçalho `Authorization: Bearer <access>`.
 
 ## Regras de negócio
 
+As regras abaixo combinam o que a [documentação](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/regras-negocio-dominio-restricoes.md) define (entre parênteses, o ID da regra) e o que o código implementa.
+
 - Por padrão, a lista mostra só itens **ativos**. O dono vê todos os seus itens em `meus=1`.
+- A **prova de posse** só aparece para o dono do item, o requerente e a equipe (RN-01).
+- Toda reivindicação nasce `pendente` (RN-03). Com uma reivindicação em análise, o item fica indisponível (RN-06).
 - O **status** do item (`ativo`, `reivindicado`, `entregue`) só muda por meio de reivindicações; o cliente não consegue defini-lo.
 - Ninguém reivindica o próprio item. Só pode existir **uma reivindicação ativa** (pendente ou aprovada) por item.
+- Só o cadastrante (ou a equipe) aprova ou recusa (RN-08).
 - Reivindicação **aprovada** → item `entregue`. **Recusada** → item volta a `ativo`, a recusa fica no histórico e outra pessoa pode reivindicar.
-- A **prova** só aparece para o dono, o requerente e a equipe. O **telefone** da outra parte só é liberado após a aprovação.
-- Telefone e matrícula são únicos. O e-mail é o login e é mantido em sincronia com o `username`.
+- O **telefone** da outra parte só é liberado após a aprovação (RN-10).
+- Coleta mínima de dados pessoais, alinhada à LGPD (RD-01). Telefone e matrícula são únicos.
+- O e-mail é o login e é mantido em sincronia com o `username`.
 - Senhas passam pelos validadores do Django (mínimo de 8 caracteres, não pode ser comum ou só numérica).
 - Login, cadastro e chatbot têm limite de requisições por minuto.
 
-## Testes
+## Documentação de engenharia
+
+Todos os documentos estão na branch [`main`](https://github.com/kronospe/ProjetoIntegrador1024/tree/main). Ordem sugerida de leitura:
+
+| # | Documento | Para quê |
+|---|---|---|
+| 1 | [Histórias de usuário](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/historias-de-usuario.md) | O que cada usuário quer fazer |
+| 2 | [Requisitos funcionais](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/requisitos-funcionais.md) | O que o sistema faz, com critérios de aceite |
+| 3 | [Requisitos não funcionais](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/requisitos-nao-funcionais.md) | Como o sistema deve se comportar |
+| 4 | [Regras de negócio, domínio e restrições](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/regras-negocio-dominio-restricoes.md) | Regras que o sistema precisa respeitar |
+| 5 | [Modelagem](https://github.com/kronospe/ProjetoIntegrador1024/tree/main/docs/modelos) | Casos de uso, domínio, sequência e estados |
+| 6 | [Arquitetura](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/arquitetura.md) e [ADRs](https://github.com/kronospe/ProjetoIntegrador1024/tree/main/docs/adr) | Como o sistema é organizado e por quê |
+| 7 | [Plano de testes](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/plano-de-testes.md), [casos de teste](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/casos-de-teste.md) e [métricas](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/metricas.md) | Como a qualidade é verificada |
+| 8 | [Rastreabilidade](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/rastreabilidade.md) | Liga requisito, modelagem, API, código e teste |
+
+### Requisitos funcionais
+
+| ID | Requisito | Prioridade | História |
+|---|---|---|---|
+| RF-01 | Cadastrar objeto encontrado | Must | US-01 |
+| RF-02 | Cadastrar objeto perdido | Must | US-05 |
+| RF-03 | Consultar objetos | Must | US-02 |
+| RF-04 | Solicitar devolução | Must | US-04 |
+| RF-05 | Pesquisar por palavra-chave | Should | US-03 |
+| RF-06 | Filtrar por categoria, local e data | Should | US-03 |
+| RF-07 ‡ | Registrar e acompanhar status das solicitações | Must | US-04 |
+| RF-08 ‡ | Notificar o responsável pelo cadastro | Could | US-08 |
+| RF-09 ‡ | Autenticar usuário | Must | US-06 |
+| RF-10 ‡ | Analisar solicitação de devolução (aprovar/rejeitar) | Must | US-07 |
+
+### Requisitos não funcionais (ISO/IEC 25010)
+
+| ID | Atributo | Meta |
+|---|---|---|
+| RNF-01 | Desempenho | Listagem e busca com p95 ≤ 2 s, com 5.000 objetos, em 4G |
+| RNF-02 | Disponibilidade | ≥ 99% de uptime mensal |
+| RNF-03 | Escalabilidade | 500 a 5.000 usuários; p95 ≤ 2 s a 50 req/s |
+| RNF-04 | Segurança e privacidade | Endpoints autenticados, senhas com hash, contato só após aprovação, 0 vulnerabilidades altas ou críticas |
+| RNF-05 | Usabilidade | Cadastro de objeto encontrado em ≤ 60 s para ≥ 90% dos participantes |
+| RNF-06 | Manutenibilidade | Sem dependência cíclica; cobertura ≥ 70% nas regras de negócio |
+| RNF-07 | Portabilidade | Android e iOS a partir de uma base de código |
+| RNF-08 | Recuperabilidade | Backup diário com restauração testada; reenvio de notificações |
+
+### Modelagem
+
+Os diagramas ficam em [`docs/modelos`](https://github.com/kronospe/ProjetoIntegrador1024/tree/main/docs/modelos) (PlantUML, com PNGs exportados) e o DER em [`docs/adr`](https://github.com/kronospe/ProjetoIntegrador1024/tree/main/docs/adr).
+
+**Casos de uso**
+![Casos de uso](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/modelos/img/01-casos-de-uso.png?raw=true)
+
+**Modelo de domínio**
+![Modelo de domínio](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/modelos/img/03-modelo-dominio.png?raw=true)
+
+**Sequência: solicitar devolução**
+![Sequência](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/modelos/img/04-sequencia-solicitar-devolucao.png?raw=true)
+
+**Ciclo de vida do objeto**
+![Estados do objeto](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/modelos/img/05-estados-objeto.png?raw=true)
+
+A descrição do caso de uso mais crítico, o UC-04 (solicitar devolução), com fluxos principal, alternativos e de exceção, está em [`02-descricao-uc-solicitar-devolucao.md`](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/modelos/02-descricao-uc-solicitar-devolucao.md).
+
+## Qualidade e testes
+
+### Como executar
 
 ```bash
-# backend (36 testes: API, site, imagens, throttling, reivindicações)
+# backend: suíte completa (36 testes de unidade/integração + 31 dos casos documentados)
 cd achados_campus/backend
 python manage.py test
+
+# somente os casos de teste documentados (CT-01 a CT-25 e CT-NF automatizáveis)
+python manage.py test entidades.tests_casos -v 2
+
+python scripts/verificar_ciclos.py        # CT-NF-07: dependências cíclicas
+python scripts/testar_restauracao.py      # CT-NF-09: backup e restauração
 
 # app (modelos, tratamento de erros, máscara de telefone)
 cd achados_campus/mobile
 flutter test
 ```
+
+Nos testes de `tests_casos.py`, quando a implementação diverge da documentação, o teste afirma o comportamento **documentado** e é marcado como *falha esperada* (`expectedFailure`). A suíte continua verde (67 testes, 9 falhas esperadas) e a divergência fica provada em código.
+
+### Resultado dos casos de teste
+
+Execução de 30/11/2026 sobre o código da `master`. Detalhes em [`casos-de-teste.md`](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/casos-de-teste.md).
+
+| Grupo | ✅ Aprovado | ⚠️ Ressalva / Parcial | ❌ Reprovado | ⏳ Não executado |
+|---|---|---|---|---|
+| Funcionais (25) | 13 | 7 | 5 | 0 |
+| Não funcionais (9) | 1 | 2 | 1 | 5 |
+
+- **Cobertura:** 94% nos módulos de regra de negócio, e nenhuma dependência cíclica (RNF-06 atendido).
+- **Critério de saída do plano de testes não atingido:** dois casos *Must* estão reprovados: **CT-03** (foto obrigatória no cadastro de objeto encontrado) e **CT-22** (a lista de itens responde sem token).
+- **Não executados:** carga com k6, monitoramento, varredura OWASP ZAP, usabilidade com participantes e execução em Android/iOS e contêiner.
+
+### Evidências
+
+| Onde | Conteúdo |
+|---|---|
+| [`teste/`](https://github.com/kronospe/ProjetoIntegrador1024/tree/main/teste) | Gravação de tela do app (29/11/2026) e log do servidor com a sessão real: cadastro, perfil, criação de itens, filtros e reivindicação |
+| [`teste/evidencias/`](https://github.com/kronospe/ProjetoIntegrador1024/tree/main/teste/evidencias) | Saídas das execuções de 30/11/2026: casos de teste, latência indicativa, endpoints sem token, cobertura e ciclos, restauração do banco |
+
+## Documentação × implementação
+
+Os documentos usam a linguagem do domínio e uma stack **sugerida**; a implementação usa outros nomes em alguns pontos.
+
+**Correspondência de termos**
+
+| Documentação | Implementação |
+|---|---|
+| Objeto | Item (`/api/itens/`) |
+| Solicitação de devolução | Reivindicação (`/api/itens/<id>/reivindicar/`) |
+| `PERDIDO` / `ENCONTRADO` | situação do item: `perdido` / `encontrado` |
+| `EM_DEVOLUCAO` / `DEVOLVIDO` | status do item: `reivindicado` / `entregue` |
+| `PENDENTE` / `APROVADA` / `REJEITADA` | `pendente` / `aprovada` / `recusada` |
+| Aprovar ou rejeitar (`PATCH /solicitacoes/{id}`) | `POST /api/itens/<id>/decidir/` |
+| Login e cadastro (`/auth/login`, `/auth/cadastro`) | `/api/auth/login/`, `/api/auth/cadastro/` |
+
+**Status dos requisitos funcionais na implementação**
+
+| RF | Situação | Observação |
+|---|---|---|
+| RF-01 Cadastrar encontrado | Implementado | A foto é opcional (a RN-05 exige ao menos uma) |
+| RF-02 Cadastrar perdido | Implementado | |
+| RF-03 Consultar objetos | Implementado | Lista paginada e detalhe sem contato do cadastrante; a lista é pública (sem login) |
+| RF-04 Solicitar devolução | Implementado | Exige prova de posse; o item passa a `reivindicado`. O código também permite reivindicar itens perdidos |
+| RF-05 Pesquisar por palavra-chave | Implementado | Busca pelo nome do item |
+| RF-06 Filtrar por categoria, local e data | Parcial | Filtros por situação e local; categoria e data ainda não |
+| RF-07 Acompanhar status | Parcial | Status visível no detalhe e em "Meus itens"; sem lista própria de solicitações enviadas |
+| RF-08 Notificar o responsável | Não implementado | Sem notificação push |
+| RF-09 Autenticar usuário | Implementado | JWT, com mensagem genérica em credenciais inválidas |
+| RF-10 Analisar solicitação | Implementado | Só o dono (ou a equipe) aprova ou recusa; contato liberado após a aprovação |
+
+**Diferenças de stack em relação ao sugerido nos documentos**
+
+| Documentação | Implementação |
+|---|---|
+| Node.js / NestJS (sugestão) | Python / Django REST Framework |
+| Jest e Supertest | Testes do Django (`manage.py test`, 67 testes) |
+| PostgreSQL (ADR-0002) | SQLite por padrão em desenvolvimento; PostgreSQL suportado |
+| Fotos em object storage compatível com S3 | Pasta `media/` do servidor |
+| Senhas com bcrypt | Hash padrão do Django (PBKDF2) |
+| Respostas 422 de validação | Respostas 400 (padrão do DRF) |
+| Serviço de push, `/saude`, backup e contêiner | Não implementados |
 
 ## Protocolos de rede utilizados
 
@@ -271,3 +448,18 @@ Nos testes em `localhost` o tráfego não sai do computador, então as camadas d
 
 - Nunca versione `.env`, senhas ou a `SECRET_KEY`.
 - Em qualquer ambiente exposto à internet use `DEBUG=False`, HTTPS e uma `SECRET_KEY` exclusiva.
+
+## Convenções
+
+- **IDs:** `RF` (funcional), `RNF` (não funcional), `US` (história), `UC` (caso de uso), `RN` (regra de negócio), `RD` (requisito de domínio), `RS` (restrição), `CT` (caso de teste), `ADR` (decisão arquitetural).
+- **Prioridade:** MoSCoW (*Must*, *Should*, *Could*, *Won't*).
+- **‡** marca itens **derivados** dos diagramas e dos casos de uso, que precisam ser validados pelo grupo.
+- **Diagramas:** C4 em Mermaid (renderizado pelo GitHub); UML e DER em PlantUML.
+
+## Pendências
+
+- Decidir, para cada divergência listada em [`casos-de-teste.md`](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/casos-de-teste.md), entre **corrigir o código** ou **atualizar a documentação**, e reexecutar os testes.
+- Executar os casos não automatizados: carga com k6 (CT-NF-01 e CT-NF-03), monitoramento (CT-NF-02), varredura OWASP ZAP (CT-NF-05), usabilidade com participantes (CT-NF-06) e execução em Android/iOS e contêiner (CT-NF-08).
+- Reexecutar os testes na máquina do grupo e substituir os arquivos de `teste/evidencias/` pelos próprios.
+- Validar os itens marcados com ‡ (RF-06 a RF-10, RNF-06 a RNF-08, RN-05 a RN-10).
+- Os documentos sugerem salvar evidências em `/testes/evidencias/`; elas estão em `teste/evidencias/`. Ajuste o plano de testes ou mova a pasta.
