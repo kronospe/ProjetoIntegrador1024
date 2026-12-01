@@ -456,10 +456,3 @@ Nos testes em `localhost` o tráfego não sai do computador, então as camadas d
 - **‡** marca itens **derivados** dos diagramas e dos casos de uso, que precisam ser validados pelo grupo.
 - **Diagramas:** C4 em Mermaid (renderizado pelo GitHub); UML e DER em PlantUML.
 
-## Pendências
-
-- Decidir, para cada divergência listada em [`casos-de-teste.md`](https://github.com/kronospe/ProjetoIntegrador1024/blob/main/docs/casos-de-teste.md), entre **corrigir o código** ou **atualizar a documentação**, e reexecutar os testes.
-- Executar os casos não automatizados: carga com k6 (CT-NF-01 e CT-NF-03), monitoramento (CT-NF-02), varredura OWASP ZAP (CT-NF-05), usabilidade com participantes (CT-NF-06) e execução em Android/iOS e contêiner (CT-NF-08).
-- Reexecutar os testes na máquina do grupo e substituir os arquivos de `teste/evidencias/` pelos próprios.
-- Validar os itens marcados com ‡ (RF-06 a RF-10, RNF-06 a RNF-08, RN-05 a RN-10).
-- Os documentos sugerem salvar evidências em `/testes/evidencias/`; elas estão em `teste/evidencias/`. Ajuste o plano de testes ou mova a pasta.
